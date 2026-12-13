@@ -87,13 +87,15 @@ def _apply(theme: Theme) -> None:
     _set_default(OpenGLMobject, color=c.fg)
     _set_default(OpenGLVMobject, stroke_width=sh.stroke_width, joint_type=sh.joint_type)
 
-    # shapes
+    # shapes: closed shapes use primary; open curves (Line, Arc, ...) inherit fg.
     for cls in (m.Circle, m.Rectangle, m.Polygram, m.Annulus, m.AnnularSector):
         _set_default(cls, color=c.primary)
     _set_default(m.RoundedRectangle, corner_radius=sh.corner_radius)
     _set_default(m.Dot, color=c.fg, radius=sh.dot_radius)
+    _set_default(m.Dot3D, color=c.fg)
     _set_default(m.DashedLine, dash_length=sh.dash_length, dashed_ratio=sh.dashed_ratio)
-    _set_default(m.DashedVMobject, color=c.fg, dashed_ratio=sh.dashed_ratio)
+    # No color: DashedVMobject copies the style of the mobject it dashes.
+    _set_default(m.DashedVMobject, dashed_ratio=sh.dashed_ratio)
     _set_default(m.Cross, stroke_color=c.negative, stroke_width=sh.stroke_width_thick)
     _set_default(m.BackgroundRectangle, color=c.surface, fill_opacity=c.surface_opacity)
     _set_default(
@@ -111,6 +113,8 @@ def _apply(theme: Theme) -> None:
         tip_shape=theme.arrow.tip_shape,
         tip_length=theme.arrow.tip_length,
     )
+    for cls in (m.CurvedArrow, m.CurvedDoubleArrow):
+        _set_default(cls, tip_shape=theme.arrow.tip_shape)
 
     # text
     text = {
@@ -152,6 +156,7 @@ def _apply(theme: Theme) -> None:
         stroke_width=ax.axis_width,
         tick_size=ax.tick_size,
         font_size=ty.size_label,
+        tip_shape=theme.arrow.tip_shape,
     )
     _set_default(m.Axes, tips=ax.include_tips)
     grid = {
