@@ -378,7 +378,7 @@ class Theme:
             'palette',
             evolve(
                 p,
-                sequential=_or(p._sequential, (c.surface, c.primary)),
+                sequential=_or(p._sequential, (c.fg_subtle, c.primary)),
                 diverging=_or(p._diverging, (c.negative, c.surface, c.positive)),
             ),
         )
