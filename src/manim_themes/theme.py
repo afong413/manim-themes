@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from typing import Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
 from attrs import Attribute, evolve, field, frozen
 from attrs import validators as v
@@ -35,7 +35,9 @@ from manim import (
     TexTemplate,
     smooth,
 )
-from pygments.style import Style
+
+if TYPE_CHECKING:
+    from pygments.style import Style
 
 __all__ = [
     'ArrowStyle',
