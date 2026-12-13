@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any, ClassVar
 
 import manim as m
+from manim.manager import Manager
 from manim.mobject.opengl.opengl_mobject import OpenGLMobject
 from manim.mobject.opengl.opengl_vectorized_mobject import OpenGLVMobject
 from manim.renderer.opengl_renderer import OpenGLRenderer
@@ -275,10 +276,6 @@ def current_theme() -> Theme:
 class ThemedScene(m.Scene):
     theme: ClassVar[Theme]
 
-    def render(self, preview: bool = False) -> bool:
-        with use_theme(self.theme):
-            return super().render(preview)
-
     def setup(self) -> None:
         super().setup()
         if isinstance(self.renderer, OpenGLRenderer):
@@ -301,3 +298,19 @@ class ThemedScene(m.Scene):
         if duration is None:
             duration = self.theme.motion.pause
         super().pause(duration)
+
+
+# Applying the theme in Manager.render() covers every way a ThemedScene can be
+# rendered. It is patched once at import.
+_manager_render = Manager.render
+
+
+@functools.wraps(_manager_render)
+def _themed_manager_render(self: Manager[Any], preview: bool = False) -> bool:
+    if isinstance(self.scene, ThemedScene):
+        with self.scene.theme:
+            return _manager_render(self, preview)
+    return _manager_render(self, preview)
+
+
+Manager.render = _themed_manager_render  # ty: ignore[invalid-assignment]
