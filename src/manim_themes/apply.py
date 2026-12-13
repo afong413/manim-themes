@@ -209,6 +209,7 @@ def _apply(theme: Theme) -> None:
     # motion
     _set_default(m.Animation, run_time=mo.run_time, rate_func=mo.rate_func)
     _set_default(m.LaggedStart, lag_ratio=mo.lag_ratio)
+    # Write and Wait pick their own run_time, so they ignore mo.run_time.
 
 
 def _reapply(theme: Theme | None) -> None:
