@@ -326,53 +326,74 @@ class ThreeDStyle:
 class Theme:
     name: str
     colors: Colors
-    palette: Palette
+    _palette: Palette = field(alias='palette')
     typography: Typography = field(factory=Typography)
     shapes: Shapes = field(factory=Shapes)
     spacing: Spacing = field(factory=Spacing)
     motion: Motion = field(factory=Motion)
     emphasis: Emphasis = field(factory=Emphasis)
-    axes: AxesStyle = field(factory=AxesStyle)
-    arrow: ArrowStyle = field(factory=ArrowStyle)
-    code: CodeStyle = field(factory=CodeStyle)
+    _axes: AxesStyle = field(factory=AxesStyle, alias='axes')
+    _arrow: ArrowStyle = field(factory=ArrowStyle, alias='arrow')
+    _code: CodeStyle = field(factory=CodeStyle, alias='code')
     table: TableStyle = field(factory=TableStyle)
-    three_d: ThreeDStyle = field(factory=ThreeDStyle)
+    _three_d: ThreeDStyle = field(factory=ThreeDStyle, alias='three_d')
+
+    # Resolved here with fully new copies rather than simply editing individual
+    # attributes to preserve which attributes were deliberately set and which
+    # derived. Otherwise, a modified theme made with evolve() would be unable to
+    # recognize what needs to be overwritten.
+    palette: Palette = field(init=False, eq=False, repr=False)
+    axes: AxesStyle = field(init=False, eq=False, repr=False)
+    arrow: ArrowStyle = field(init=False, eq=False, repr=False)
+    code: CodeStyle = field(init=False, eq=False, repr=False)
+    three_d: ThreeDStyle = field(init=False, eq=False, repr=False)
 
     def __attrs_post_init__(self) -> None:
         c = self.colors
         set_ = object.__setattr__
 
+        p = self._palette
         set_(
             self,
             'palette',
             evolve(
-                self.palette,
-                sequential=_or(self.palette._sequential, (c.surface, c.primary)),
-                diverging=_or(self.palette._diverging, (c.negative, c.surface, c.positive)),
+                p,
+                sequential=_or(p._sequential, (c.surface, c.primary)),
+                diverging=_or(p._diverging, (c.negative, c.surface, c.positive)),
             ),
         )
+        ax = self._axes
         set_(
             self,
             'axes',
             evolve(
-                self.axes,
-                axis_color=_or(self.axes._axis_color, c.fg),
-                grid_color=_or(self.axes._grid_color, c.border),
-                plot_width=_or(self.axes._plot_width, self.shapes.stroke_width),
+                ax,
+                axis_color=_or(ax._axis_color, c.fg),
+                grid_color=_or(ax._grid_color, c.border),
+                plot_width=_or(ax._plot_width, self.shapes.stroke_width),
             ),
         )
-        if self.arrow._stroke_width is None:
-            set_(self, 'arrow', evolve(self.arrow, stroke_width=self.shapes.stroke_width))
-        if self.code._formatter_style is None:
-            style = 'monokai' if self.is_dark else 'friendly'
-            set_(self, 'code', evolve(self.code, formatter_style=style))
+        ar = self._arrow
+        set_(
+            self,
+            'arrow',
+            evolve(ar, stroke_width=_or(ar._stroke_width, self.shapes.stroke_width)),
+        )
+        co = self._code
+        default_style = 'monokai' if self.is_dark else 'friendly'
+        set_(
+            self,
+            'code',
+            evolve(co, formatter_style=_or(co._formatter_style, default_style)),
+        )
+        td = self._three_d
         set_(
             self,
             'three_d',
             evolve(
-                self.three_d,
+                td,
                 checkerboard_colors=_or(
-                    self.three_d._checkerboard_colors,
+                    td._checkerboard_colors,
                     (c.primary, c.primary.interpolate(c.bg, 0.35)),
                 ),
             ),
