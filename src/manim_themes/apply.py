@@ -125,6 +125,8 @@ def _apply(theme: Theme) -> None:
     )
     for cls in (m.CurvedArrow, m.CurvedDoubleArrow):
         _set_default(cls, tip_shape=theme.arrow.tip_shape)
+    _set_default(m.TipableVMobject, tip_length=theme.arrow.tip_length)
+    _override(m.TipableVMobject, 'add_tip', tip_shape=theme.arrow.tip_shape)
 
     # text
     text = {
