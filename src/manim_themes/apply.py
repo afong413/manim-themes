@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from typing import Any, ClassVar
 
@@ -28,6 +29,23 @@ def _set_default(cls: _Themeable, **kwargs: Any) -> None:
 def _set_attr(obj: object, name: str, value: Any) -> None:
     _saved_attrs.setdefault((id(obj), name), (obj, getattr(obj, name)))
     setattr(obj, name, value)
+
+
+# Using _set_default() for dictionary arguments allows the entire dictionary to
+# get overwritten when the user passes a value for that argument. Instead, we
+# wrap the init function and merge the dictionary the user passes with the
+# dictionary the theme defines.
+def _merge_defaults(cls, **dict_kwargs):
+    _saved_inits.setdefault(cls, cls.__init__)
+    init = cls.__init__
+
+    @functools.wraps(init)
+    def __init__(self, *args, **kwargs):
+        for key, theme_value in dict_kwargs.items():
+            kwargs[key] = {**theme_value, **(kwargs.get(key) or {})}
+        init(self, *args, **kwargs)
+
+    cls.__init__ = __init__
 
 
 def _restore() -> None:
@@ -142,7 +160,7 @@ def _apply(theme: Theme) -> None:
         'stroke_opacity': ax.grid_opacity,
     }
     for cls in (m.NumberPlane, m.PolarPlane):
-        _set_default(cls, background_line_style=grid)
+        _merge_defaults(cls, background_line_style=grid)
     _set_default(m.ParametricFunction, color=theme.series_color(0), stroke_width=ax.plot_width)
     _set_default(m.FunctionGraph, color=theme.series_color(0))
     _set_default(
@@ -157,13 +175,13 @@ def _apply(theme: Theme) -> None:
     tb = theme.table
     _set_default(
         m.Table,
-        line_config={'color': c.border, 'stroke_width': tb.line_width},
         h_buff=tb.h_buff,
         v_buff=tb.v_buff,
         include_outer_lines=tb.include_outer_lines,
         entries_background_color=c.surface,
         background_rectangle_color=c.surface,
     )
+    _merge_defaults(m.Table, line_config={'color': c.border, 'stroke_width': tb.line_width})
     _set_default(m.Matrix, h_buff=tb.h_buff, v_buff=tb.v_buff)
 
     # 3D
