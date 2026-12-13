@@ -66,7 +66,12 @@ def _color(value: ParsableManimColor) -> ManimColor:
 
 
 def _colors(value: Iterable[ParsableManimColor]) -> tuple[ManimColor, ...]:
-    return tuple(ManimColor(c) for c in value)
+    # Reject single colors here for clearer error messages
+    if isinstance(value, str) or not isinstance(value, Iterable):
+        raise TypeError(
+            f'expected a sequence of colors, e.g. ["#FF0000", BLUE], got a single color {value!r}'
+        )
+    return tuple(_color(c) for c in value)
 
 
 def _opt_color(value: ParsableManimColor | None) -> ManimColor | None:
@@ -77,22 +82,29 @@ def _opt_colors(value: Iterable[ParsableManimColor] | None) -> tuple[ManimColor,
     return None if value is None else _colors(value)
 
 
-def _opt_color_pair(
-    value: Iterable[ParsableManimColor] | None,
-) -> tuple[ManimColor, ManimColor] | None:
-    if value is None:
-        return None
-    first, second = _colors(value)
-    return (first, second)
+def _n_colors(value: Iterable[ParsableManimColor], n: int, what: str) -> tuple[ManimColor, ...]:
+    colors = _colors(value)
+    if len(colors) != n:
+        raise ValueError(f'{what} needs exactly {n} colors, got {len(colors)}')
+    return colors
 
 
-def _opt_color_triple(
+def _diverging_colors(
     value: Iterable[ParsableManimColor] | None,
 ) -> tuple[ManimColor, ManimColor, ManimColor] | None:
     if value is None:
         return None
-    low, mid, high = _colors(value)
+    low, mid, high = _n_colors(value, 3, 'diverging')
     return (low, mid, high)
+
+
+def _checkerboard_colors(
+    value: Iterable[ParsableManimColor] | None,
+) -> tuple[ManimColor, ManimColor] | None:
+    if value is None:
+        return None
+    first, second = _n_colors(value, 2, 'checkerboard_colors')
+    return (first, second)
 
 
 _unit = [v.ge(0.0), v.le(1.0)]
@@ -176,7 +188,7 @@ class Palette:
         default=None, converter=_opt_colors, validator=v.optional(v.min_len(2)), alias='sequential'
     )
     _diverging: tuple[ManimColor, ManimColor, ManimColor] | None = field(
-        default=None, converter=_opt_color_triple, alias='diverging'
+        default=None, converter=_diverging_colors, alias='diverging'
     )
 
     @property
@@ -320,7 +332,7 @@ class TableStyle:
 @frozen(kw_only=True)
 class ThreeDStyle:
     _checkerboard_colors: tuple[ManimColor, ManimColor] | None = field(
-        default=None, converter=_opt_color_pair, alias='checkerboard_colors'
+        default=None, converter=_checkerboard_colors, alias='checkerboard_colors'
     )
     fill_opacity: float = field(default=1.0, validator=_unit)
     stroke_width: float = field(default=0.5, validator=_non_negative)
