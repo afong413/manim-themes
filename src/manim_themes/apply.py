@@ -11,13 +11,13 @@ from .theme import Theme
 __all__ = ['ThemedScene', 'current_theme', 'reset_theme', 'use_theme']
 
 
-_modified: set[type[m.Mobject | m.Animation]] = set()
+_saved_inits: dict[type[m.Mobject | m.Animation], Any] = {}
 _saved_attrs: dict[tuple[int, str], tuple[object, Any]] = {}
 _stack: list[ThemeActivation] = []
 
 
 def _set_default(cls: type[m.Mobject | m.Animation], **kwargs: Any) -> None:
-    _modified.add(cls)
+    _saved_inits.setdefault(cls, cls.__init__)
     cls.set_default(**kwargs)
 
 
@@ -27,11 +27,13 @@ def _set_attr(obj: object, name: str, value: Any) -> None:
 
 
 def _restore() -> None:
-    for cls in _modified:
-        cls.set_default()
+    for cls, init in _saved_inits.items():
+        # Simply calling cls.set_default() fails for Mobject itself because
+        # Mobject only defines _original__init__ for subclasses.
+        cls.__init__ = init
     for (_, name), (obj, value) in _saved_attrs.items():
         setattr(obj, name, value)
-    _modified.clear()
+    _saved_inits.clear()
     _saved_attrs.clear()
 
 
