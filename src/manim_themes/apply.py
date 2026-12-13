@@ -188,6 +188,12 @@ def _apply(theme: Theme) -> None:
     for cls in (m.ArrowVectorField, m.StreamLines):
         _set_default(cls, colors=list(theme.palette.sequential))
 
+    _override(m.CoordinateSystem, 'get_area', opacity=ax.area_opacity)
+
+    for cls in (m.Mobject, OpenGLMobject):
+        _override(cls, 'to_edge', buff=sp.edge_buff)
+        _override(cls, 'to_corner', buff=sp.edge_buff)
+
     # tables, matrices
     tb = theme.table
     _set_default(
