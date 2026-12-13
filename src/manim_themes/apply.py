@@ -206,12 +206,24 @@ def _apply(theme: Theme) -> None:
     _set_default(m.LaggedStart, lag_ratio=mo.lag_ratio)
 
 
+def _reapply(theme: Theme | None) -> None:
+    _restore()
+    if theme is None:
+        return
+    try:
+        _apply(theme)
+    except BaseException:
+        _restore()
+        if _stack and _stack[-1].theme is not theme:
+            _apply(_stack[-1].theme)
+        raise
+
+
 class ThemeActivation:
     def __init__(self, theme: Theme) -> None:
         self.theme = theme
         self.closed = False
-        _restore()
-        _apply(theme)
+        _reapply(theme)
         _stack.append(self)
 
     def close(self) -> None:
@@ -219,9 +231,7 @@ class ThemeActivation:
             return
         self.closed = True
         _stack.remove(self)
-        _restore()
-        if _stack:
-            _apply(_stack[-1].theme)
+        _reapply(_stack[-1].theme if _stack else None)
 
     def __enter__(self) -> Theme:
         return self.theme
