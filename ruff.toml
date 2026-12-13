@@ -1,4 +1,17 @@
 line-length = 100
 
+[lint]
+extend-select = [
+    "B",    # bugbear: likely bugs
+    "C4",   # comprehensions
+    "I",    # import sorting
+    "PT",   # pytest style
+    "PYI",  # typing stubs/annotations
+    "RUF",  # ruff-specific
+    "SIM",  # simplifications
+    "UP",   # modern syntax for the target Python
+    "W",    # whitespace warnings
+]
+
 [format]
 quote-style = "single"
