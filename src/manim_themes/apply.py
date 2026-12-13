@@ -4,6 +4,8 @@ from collections.abc import Callable
 from typing import Any, ClassVar
 
 import manim as m
+from manim.mobject.opengl.opengl_mobject import OpenGLMobject
+from manim.mobject.opengl.opengl_vectorized_mobject import OpenGLVMobject
 from manim.renderer.opengl_renderer import OpenGLRenderer
 
 from .theme import Theme
@@ -11,12 +13,14 @@ from .theme import Theme
 __all__ = ['ThemedScene', 'current_theme', 'reset_theme', 'use_theme']
 
 
-_saved_inits: dict[type[m.Mobject | m.Animation], Any] = {}
+_Themeable = type[m.Mobject | m.Animation | OpenGLMobject]
+
+_saved_inits: dict[_Themeable, Any] = {}
 _saved_attrs: dict[tuple[int, str], tuple[object, Any]] = {}
 _stack: list[ThemeActivation] = []
 
 
-def _set_default(cls: type[m.Mobject | m.Animation], **kwargs: Any) -> None:
+def _set_default(cls: _Themeable, **kwargs: Any) -> None:
     _saved_inits.setdefault(cls, cls.__init__)
     cls.set_default(**kwargs)
 
@@ -58,6 +62,8 @@ def _apply(theme: Theme) -> None:
         cap_style=sh.cap_style,
         joint_type=sh.joint_type,
     )
+    _set_default(OpenGLMobject, color=c.fg)
+    _set_default(OpenGLVMobject, stroke_width=sh.stroke_width, joint_type=sh.joint_type)
 
     # shapes
     for cls in (m.Circle, m.Rectangle, m.Polygram, m.Annulus, m.AnnularSector):
