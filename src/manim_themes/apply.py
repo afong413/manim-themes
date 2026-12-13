@@ -286,3 +286,9 @@ class ThemedScene(m.Scene):
         if duration is None:
             duration = self.theme.motion.pause
         super().wait(duration, stop_condition=stop_condition, frozen_frame=frozen_frame)
+
+    def pause(self, duration: float | None = None) -> None:
+        # Scene.pause always passes a duration to wait(), so override it as well.
+        if duration is None:
+            duration = self.theme.motion.pause
+        super().pause(duration)
