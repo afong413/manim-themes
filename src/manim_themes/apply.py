@@ -52,7 +52,11 @@ def _apply(theme: Theme) -> None:
 
     # canvas
     _set_attr(m.config, 'background_color', c.bg)
-    _set_attr(m.config, 'tex_template', ty.tex_template)
+    base = m.config.tex_template if ty.tex_template is None else ty.tex_template
+    tex = base.copy()
+    if ty.tex_preamble:
+        tex.add_to_preamble(ty.tex_preamble)
+    _set_attr(m.config, 'tex_template', tex)
 
     # base defaults
     _set_default(m.Mobject, color=c.fg)
@@ -100,8 +104,8 @@ def _apply(theme: Theme) -> None:
     }
     for cls in (m.Text, m.MarkupText, m.Paragraph):
         _set_default(cls, **text)
-    _set_default(m.Tex, color=c.fg, font_size=ty.size_body, tex_template=ty.tex_template)
-    _set_default(m.MathTex, color=c.fg, font_size=ty.size_math, tex_template=ty.tex_template)
+    _set_default(m.Tex, color=c.fg, font_size=ty.size_body, tex_template=tex)
+    _set_default(m.MathTex, color=c.fg, font_size=ty.size_math, tex_template=tex)
     _set_default(m.Typst, color=c.fg, font_size=ty.size_body)
     _set_default(m.DecimalNumber, color=c.fg, font_size=ty.size_body)
 

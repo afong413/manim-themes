@@ -190,7 +190,13 @@ class Palette:
 class Typography:
     font: str = ''
     font_mono: str = 'Monospace'
-    tex_template: TexTemplate = field(factory=TexTemplate, hash=False)
+    # Strongly prefer tex_preamble over tex_template whenever possible.
+    # tex_template overwrites any user-defined template and is unnecessary in
+    # most cases.
+    tex_preamble: str = ''
+    tex_template: TexTemplate | None = field(
+        default=None, validator=v.optional(v.instance_of(TexTemplate)), hash=False
+    )
     line_spacing: float = field(default=-1.0, validator=_line_spacing)
     size_title: float = field(default=60.0, validator=_positive)
     size_heading: float = field(default=44.0, validator=_positive)
