@@ -169,6 +169,8 @@ def _apply(theme: Theme) -> None:
         tick_size=ax.tick_size,
         font_size=ty.size_label,
         tip_shape=theme.arrow.tip_shape,
+        tip_width=theme.arrow.tip_length,
+        tip_height=theme.arrow.tip_length,
     )
     _set_default(m.Axes, tips=ax.include_tips)
     grid = {
