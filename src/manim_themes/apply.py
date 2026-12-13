@@ -222,55 +222,72 @@ def _apply(theme: Theme) -> None:
     # Write and Wait pick their own run_time, so they ignore mo.run_time.
 
 
-def _reapply(theme: Theme | None) -> None:
+# The active theme is the innermost `with theme:` block, else the set_theme() base.
+_base: Theme | None = None
+_stack: list[Theme] = []
+
+
+def _active() -> Theme | None:
+    return _stack[-1] if _stack else _base
+
+
+def _sync() -> None:
     _restore()
-    if theme is None:
-        return
+    theme = _active()
+    if theme is not None:
+        try:
+            _apply(theme)
+        except BaseException:
+            _restore()
+            raise
+
+
+def _push(theme: Theme) -> None:
+    _stack.append(theme)
     try:
-        _apply(theme)
+        _sync()
     except BaseException:
-        _restore()
-        if _stack and _stack[-1].theme is not theme:
-            _apply(_stack[-1].theme)
+        _stack.pop()
+        _sync()
         raise
 
 
-class ThemeActivation:
-    def __init__(self, theme: Theme) -> None:
-        self.theme = theme
-        self.closed = False
-        _reapply(theme)
-        _stack.append(self)
-
-    def close(self) -> None:
-        if self.closed:
-            return
-        self.closed = True
-        _stack.remove(self)
-        _reapply(_stack[-1].theme if _stack else None)
-
-    def __enter__(self) -> Theme:
-        return self.theme
-
-    def __exit__(self, *exc: object) -> None:
-        self.close()
+def _pop(theme: Theme) -> None:
+    # `with` blocks exit in reverse order, so remove the last occurrence of theme.
+    i = len(_stack) - 1 - _stack[::-1].index(theme)
+    del _stack[i]
+    _sync()
 
 
-def use_theme(theme: Theme) -> ThemeActivation:
-    return ThemeActivation(theme)
+def set_theme(theme: Theme | None) -> None:
+    global _base
+    previous, _base = _base, theme
+    try:
+        if theme is not None and _stack:
+            # A `with` block's theme is on top, so _sync() would not apply this
+            # theme. Instead, we try it manually here so a failure raises here
+            # rather than when the block exits.
+            _restore()
+            _apply(theme)
+        _sync()
+    except BaseException:
+        _base = previous
+        _sync()
+        raise
 
 
 def reset_theme() -> None:
-    for activation in _stack:
-        activation.closed = True
+    global _base
+    _base = None
     _stack.clear()
-    _restore()
+    _sync()
 
 
 def current_theme() -> Theme:
-    if not _stack:
-        raise LookupError('No theme is active; call use_theme() first')
-    return _stack[-1].theme
+    theme = _active()
+    if theme is None:
+        raise LookupError('No theme is active; use `with theme:` or set_theme(theme) first')
+    return theme
 
 
 class ThemedScene(m.Scene):

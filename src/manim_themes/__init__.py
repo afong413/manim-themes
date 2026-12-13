@@ -1,4 +1,4 @@
-from .apply import ThemedScene, current_theme, reset_theme, use_theme
+from .apply import ThemedScene, current_theme, reset_theme, set_theme
 from .helpers import body, caption, dim, heading, label, title, undim
 from .theme import (
     ArrowStyle,
@@ -40,7 +40,7 @@ __all__ = [
     'heading',
     'label',
     'reset_theme',
+    'set_theme',
     'title',
     'undim',
-    'use_theme',
 ]

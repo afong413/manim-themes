@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar
 
 from attrs import Attribute, evolve, field, frozen
 from attrs import validators as v
@@ -418,6 +418,17 @@ class Theme:
                 ),
             ),
         )
+
+    def __enter__(self) -> Self:
+        from .apply import _push  # apply.py imports this module
+
+        _push(self)
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        from .apply import _pop
+
+        _pop(self)
 
     @property
     def is_dark(self) -> bool:
